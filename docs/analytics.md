@@ -1,6 +1,6 @@
 # 访客统计（Cloudflare Web Analytics）
 
-本站是 GitHub Pages 静态站点，自定义域名 `onlinechoice.online`。
+本站自 2026-12-29 起使用 [onlinechoice.com.au](https://onlinechoice.com.au/)。GitHub Pages 从 `main` 分支根目录发布，根目录的 `CNAME` 只写一行 `onlinechoice.com.au`。
 访客统计用 **Cloudflare Web Analytics**，由 Cloudflare 在边缘自动注入 beacon。
 
 **本仓库里没有任何统计代码，也不需要有。** 见下方「不要手动加 beacon」。
@@ -11,35 +11,46 @@
 访客 → Cloudflare 边缘（代理，注入 beacon）→ GitHub Pages（源站）
 ```
 
-- 域名注册商：Crazy Domains（只负责注册，NS 已指向 Cloudflare）
-- DNS 权威：Cloudflare（Free 方案）
-- 源站：GitHub Pages，`main` 分支根目录
-- SSL/TLS 模式：Full (strict)
+- 域名在 Crazy Domains 注册，DNS 由 Cloudflare（Free）托管。
+- 权威 NS 为 `cecelia.ns.cloudflare.com` 和 `curt.ns.cloudflare.com`。
+- Cloudflare 到 GitHub Pages 的 SSL/TLS 模式为 **Full (strict)**。
 
 ## DNS 记录清单
 
-全部在 Cloudflare 管理。Crazy Domains 那边的 DNS 已失效，不要在那里改任何东西。
+以下记录在 Cloudflare 的 `onlinechoice.com.au` 区域管理。`@` 表示根域名。
 
 | 类型 | 名称 | 内容 | 代理 |
 |---|---|---|---|
-| A ×4 | `onlinechoice.online` | `185.199.108.153` / `.109.153` / `.110.153` / `.111.153` | 橙云 |
-| AAAA ×4 | `onlinechoice.online` | `2606:50c0:8000::153` / `8001::153` / `8002::153` / `8003::153` | 橙云 |
+| A ×4 | `@` | `185.199.108.153` / `185.199.109.153` / `185.199.110.153` / `185.199.111.153` | 橙云 |
+| AAAA ×4 | `@` | `2606:50c0:8000::153` / `2606:50c0:8001::153` / `2606:50c0:8002::153` / `2606:50c0:8003::153` | 橙云 |
 | CNAME | `www` | `jzhyzhy.github.io` | 橙云 |
-| TXT | `_github-pages-challenge-jzhyzhy` | GitHub 域名归属验证串 | 不可代理 |
+| TXT | `_github-pages-challenge-jzhyzhy` | GitHub 域名归属验证串，**不可删除** | 仅 DNS |
+| MX ×5 | `@` | Google 邮件服务，保留现有目标和优先级 | 仅 DNS |
+| CNAME ×5 | `calendar`、`docs`、`groups`、`mail`、`sites` | `ghs.googlehosted.com` | 灰云 |
 
-TXT 那条是 GitHub 验证域名归属用的，删掉会导致 Pages 取消验证，别动。
+Google 的 MX 和 CNAME 记录与网站无关，迁移或排查网站时请保持原样。
+
+## 旧域名跳转
+
+Cloudflare Redirect Rule 将 `onlinechoice.online` 和 `www.onlinechoice.online` 以 HTTP 301 跳转至 `https://onlinechoice.com.au/`。
+旧域名将于 2027-02-17 到期，不续费。到期后请直接使用新域名。
+
+## 遇到 HTTP 526 时
+
+1. 在新域名的 Cloudflare DNS 中，将 `@` 的 A、AAAA 记录和 `www` 的 CNAME 临时切为灰云（仅 DNS），保留原记录值。
+2. 等待 GitHub Pages 重新签发证书，确认根域名和 `www` 的 HTTPS 均正常。
+3. 将上述记录切回橙云，保持 **Full (strict)**。复查首页返回 200、[CNAME](https://onlinechoice.com.au/CNAME) 只含 `onlinechoice.com.au`，并按下文验证统计注入。
 
 ## 统计是怎么开的
 
-Cloudflare Dashboard → **Analytics & Logs → Web Analytics** → 站点 `onlinechoice.online`
+Cloudflare Dashboard → **Analytics & Logs → Web Analytics** → 站点 `onlinechoice.com.au`
 → **Manage site** → Real User Measurements (RUM) 选 **Enable**
 （"The JS Snippet will be automatically injected"）。
 
 选 Enable 的前提是域名已经橙云代理。Cloudflare 会在边缘往每个 HTML 页面注入
 beacon，上报端点是本域名下的 `/cdn-cgi/rum`。
 
-> 注意：新域名**不会**自动出现在 Web Analytics 列表里，需要手动 Add a site 一次。
-> 加完之后才是全自动，不用 token、不用改代码。
+当前站点已启用 RUM 自动注入。临时切为灰云期间，访问会绕过 Cloudflare，统计可能出现空缺。
 
 ## 不要手动加 beacon
 
